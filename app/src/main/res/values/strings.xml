@@ -32,40 +32,42 @@
     </string>
 
     <string name="team_info">
-        Developed by the Hexakill team:\n
+        Developed by the HEXAKILL.\n
 \n
-        * Front-end Developers:\n
-            - Domenic Bas\n
-            - Rowell Joshua Endriga (Lead)\n
+        • FRONT-END DEVELOPERS\n
+            - Bas, Domenic\n
+            - Endriga, Rowell Joshua (Lead)\n
 \n
-        * Back-end Developer:\n
-            - Carl Patrick Lisbe (Lead)\n
+        • BACK-END DEVELOPERS\n
+            - Endriga, Rowell Joshua\n
+            - Lisbe, Carl Patrick (Lead)\n
 \n
-        * Quality Assurance Testers:\n
-            - Asrap Ambolodto\n
-            - Domenic Bas\n
+        • QA TESTERS\n
+            - Ambolodto, Asrap\n
+            - Bas, Domenic\n
+            - Endriga, Rowell Joshua\n
+            - Lisbe, Carl Patrick\n
+            - Quisquino, Angela (Lead)\n
+            - Salazar, Ainsley\n
+\n
+        • RESEARCHERS\n
+            - Ambolodto, Asrap\n
             - Rowell Joshua Endriga\n
-            - Lisbe Carl Patrick\n
-            - Angela Quisquino (Lead)\n
-            - Ainsley Salazar\n
+            - Quisquino, Angela (Lead)\n
+            - Salazar, Ainsley\n
 \n
-        * Researchers:\n
-            - Asrap Ambolodto\n
-            - Rowell Joshua Endriga\n
-            - Angela Quisquino (Lead)\n
-            - Ainsley Salazar\n
+        • DOCUMENT SPECIALISTS\n
+            - Quisquino, Angela (Lead)\n
+            - Ambolodto, Asrap\n
 \n
-        * Document Specialist:\n
-            - Angela Quisquino (Lead)\n
+        • UI DESIGNERS\n
+            - Lisbe, Carl Patrick\n
+            - Endriga, Rowell Joshua (Lead)\n
+            - Quisquino, Angela\n
 \n
-        * User Interface Designers:\n
-            - Carl Patrick Lisbe\n
-            - Rowell Joshua Endriga (Lead)\n
-            - Angela Quisquino\n
-            - Ainsley Salazar\n
-\n
-        * Artist:\n
-            - Rowell Joshua Endriga (Lead)\n
+        • ARTISTS\n
+            - Endriga, Rowell Joshua (Lead)\n
+            - Ambolodto, Asrap
 
     </string>
 

@@ -76,18 +76,18 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="150dp"
+                    android:layout_height="100dp"
                     android:scaleType="centerInside"
-                    android:src="@drawable/ic_launcher"
+                    android:src="@drawable/medstime"
                     android:contentDescription="App Image"/>
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/app_info"
                     android:paddingTop="8dp"
-                    android:textSize="16sp"
-                    android:textColor="@color/black"/>
+                    android:text="@string/app_info"
+                    android:textColor="@color/black"
+                    android:textSize="16sp" />
             </LinearLayout>
 
             <!-- Section 2: Development Team -->
@@ -102,9 +102,9 @@
 
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="150dp"
+                    android:layout_height="100dp"
                     android:scaleType="centerInside"
-                    android:src="@android:drawable/ic_menu_myplaces"
+                    android:src="@drawable/hexakill"
                     android:contentDescription="Team Image"/>
 
                 <TextView

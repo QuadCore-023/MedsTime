@@ -39,7 +39,7 @@
         android:text="Help"
         android:textSize="20sp"
         android:textStyle="bold"
-        android:textColor="@android:color/black"
+        android:textColor="#000000"
         android:gravity="center_vertical"
         app:layout_constraintStart_toEndOf="@id/backButton"
         app:layout_constraintEnd_toEndOf="parent"
@@ -74,19 +74,22 @@
                 android:layout_marginBottom="12dp"
                 android:elevation="2dp">
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Click the ''+'' icon to add a New Alarm"
+                    android:paddingTop="8dp"
+                    android:textSize="16sp"
+                    android:textColor="#000000"/>
+
                 <ImageView
                     android:layout_width="match_parent"
                     android:layout_height="150dp"
                     android:scaleType="centerInside"
-                    android:src="@android:drawable/ic_menu_info_details"
+                    android:src="@drawable/add"
                     android:contentDescription="Help Image 1"/>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Sample instruction 1: This is how to use feature A."
-                    android:paddingTop="8dp"
-                    android:textSize="16sp"/>
+
             </LinearLayout>
 
             <!-- Help Item 2 -->
@@ -99,19 +102,20 @@
                 android:layout_marginBottom="12dp"
                 android:elevation="2dp">
 
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="150dp"
-                    android:scaleType="centerInside"
-                    android:src="@android:drawable/ic_menu_help"
-                    android:contentDescription="Help Image 2"/>
-
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Sample instruction 2: This is how to use feature B."
+                    android:text="Select a Medicine or if your medicine isnt listed..."
                     android:paddingTop="8dp"
-                    android:textSize="16sp"/>
+                    android:textSize="16sp"
+                    android:textColor="#000000"/>
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="500dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/select_medicine"
+                    android:contentDescription="Help Image 2"/>
             </LinearLayout>
 
             <!-- Help Item 3 -->
@@ -124,19 +128,74 @@
                 android:layout_marginBottom="12dp"
                 android:elevation="2dp">
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Click ''+'' icon to add your Medicine"
+                    android:paddingTop="8dp"
+                    android:textSize="16sp"
+                    android:textColor="#000000"/>
+
                 <ImageView
                     android:layout_width="match_parent"
-                    android:layout_height="150dp"
+                    android:layout_height="700dp"
                     android:scaleType="centerInside"
-                    android:src="@android:drawable/ic_menu_gallery"
+                    android:src="@drawable/new_medicine"
                     android:contentDescription="Help Image 3"/>
+
+            </LinearLayout>
+
+
+            <!-- Help Item 4 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@android:color/white"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"
+                android:elevation="2dp">
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Sample instruction 3: This is how to use feature C."
+                    android:text="Select Time, Interval and add Notes"
                     android:paddingTop="8dp"
-                    android:textSize="16sp"/>
+                    android:textSize="16sp"
+                    android:textColor="#000000"/>
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="500dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/details"
+                    android:contentDescription="Help Image 3"/>
+            </LinearLayout>
+
+            <!-- Help Item 5 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@android:color/white"
+                android:padding="12dp"
+                android:layout_marginBottom="12dp"
+                android:elevation="2dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Click the ''save'' Button to save the Alarm."
+                    android:paddingTop="8dp"
+                    android:textSize="16sp"
+                    android:textColor="#000000"/>
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="150dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/save"
+                    android:contentDescription="Help Image 4"/>
             </LinearLayout>
 
         </LinearLayout>
