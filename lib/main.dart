@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'services/meds_storage.dart';
 import 'services/alarm_service.dart';
+import 'services/native_bridge.dart';
 import 'screens/home_screen.dart';
 import 'screens/alarm_screen.dart';
 
@@ -25,10 +26,12 @@ void main() async {
   late final AlarmService alarmService;
   alarmService = AlarmService(
     storage: storage,
-    onAlarmTriggered: (reminder) {
-      final context = navigatorKey.currentContext;
-      if (context != null) {
-        Navigator.of(context).push(
+    onAlarmTriggered: (reminder) async {
+      await NativeBridge.wakeUpScreen();
+
+      final navState = navigatorKey.currentState;
+      if (navState != null) {
+        navState.push(
           MaterialPageRoute(
             fullscreenDialog: true,
             builder: (_) => AlarmScreen(

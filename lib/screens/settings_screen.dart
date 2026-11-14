@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/reminder.dart';
 import '../services/meds_storage.dart';
+import '../services/native_bridge.dart';
 import 'alarm_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -15,13 +16,47 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObserver {
   final List<String> ringtones = [
     'Medical Chime',
     'Gentle Harp',
     'Morning Alert',
     'Classic Bell',
   ];
+
+  bool _canDrawOverlays = false;
+  bool _isIgnoringBattery = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkPermissions();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkPermissions();
+    }
+  }
+
+  Future<void> _checkPermissions() async {
+    final overlays = await NativeBridge.canDrawOverlays();
+    final battery = await NativeBridge.isIgnoringBatteryOptimizations();
+    if (mounted) {
+      setState(() {
+        _canDrawOverlays = overlays;
+        _isIgnoringBattery = battery;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +72,92 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Alarm & Alert Settings Group
+          // 1. Reliability & Permissions Section
+          _buildSectionHeader('ALARM CONSISTENCY & SYSTEM PERMISSIONS'),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF16212D),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: _canDrawOverlays ? const Color(0xFF00382E) : const Color(0xFF381F00),
+                    child: Icon(
+                      _canDrawOverlays ? Icons.check_circle : Icons.warning_amber_rounded,
+                      color: _canDrawOverlays ? Colors.tealAccent : Colors.amberAccent,
+                    ),
+                  ),
+                  title: const Text('Display Over Other Apps', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  subtitle: Text(
+                    _canDrawOverlays
+                        ? 'Active • Alarm screen can pop up over YouTube, games & other apps'
+                        : 'Tap to grant permission so alarms pop up above opened apps',
+                    style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _canDrawOverlays ? Colors.tealAccent.withValues(alpha: 0.15) : Colors.amberAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _canDrawOverlays ? 'ENABLED' : 'FIX NOW',
+                      style: TextStyle(
+                        color: _canDrawOverlays ? Colors.tealAccent : Colors.amberAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  onTap: () async {
+                    await NativeBridge.requestOverlayPermission();
+                  },
+                ),
+                const Divider(color: Colors.white12, height: 1),
+                ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: _isIgnoringBattery ? const Color(0xFF00382E) : const Color(0xFF381F00),
+                    child: Icon(
+                      _isIgnoringBattery ? Icons.battery_charging_full : Icons.battery_alert,
+                      color: _isIgnoringBattery ? Colors.tealAccent : Colors.amberAccent,
+                    ),
+                  ),
+                  title: const Text('Unrestricted Background Activity', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  subtitle: Text(
+                    _isIgnoringBattery
+                        ? 'Active • Android Doze mode will not delay or kill your medication alarms'
+                        : 'Tap to disable battery restriction so alarms ring with 100% precision',
+                    style: const TextStyle(color: Colors.white54, fontSize: 12),
+                  ),
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _isIgnoringBattery ? Colors.tealAccent.withValues(alpha: 0.15) : Colors.amberAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _isIgnoringBattery ? 'UNRESTRICTED' : 'FIX NOW',
+                      style: TextStyle(
+                        color: _isIgnoringBattery ? Colors.tealAccent : Colors.amberAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  onTap: () async {
+                    await NativeBridge.requestIgnoreBatteryOptimizations();
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          // 2. Alarm & Alert Settings Group
           _buildSectionHeader('ALARM & NOTIFICATION PREFERENCES'),
           Container(
             decoration: BoxDecoration(
@@ -81,7 +201,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 20),
 
-          // Test Alarm Button
+          // 3. Test Alarm Button
           _buildSectionHeader('TESTING & SIMULATION'),
           Container(
             decoration: BoxDecoration(
@@ -123,7 +243,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 24),
 
-          // About Section
+          // 4. About Section
           _buildSectionHeader('ABOUT THE APP & CREDITS'),
           Container(
             padding: const EdgeInsets.all(18),
