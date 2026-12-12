@@ -5,10 +5,12 @@ import 'add_edit_reminder_screen.dart';
 
 class MedicineLibraryScreen extends StatefulWidget {
   final MedsStorage storage;
+  final VoidCallback? onOpenDrawer;
 
   const MedicineLibraryScreen({
     super.key,
     required this.storage,
+    this.onOpenDrawer,
   });
 
   @override
@@ -33,7 +35,13 @@ class _MedicineLibraryScreenState extends State<MedicineLibraryScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0F151C),
       appBar: AppBar(
-        title: const Text('Medicine Library', style: TextStyle(fontWeight: FontWeight.bold)),
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
+        title: const Text('Medicines', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF141D26),
         elevation: 0,
       ),

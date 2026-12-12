@@ -4,11 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/medicine.dart';
 import '../models/reminder.dart';
 import '../models/dose_log.dart';
+import '../models/user_profile.dart';
+import '../models/medical_record.dart';
+import 'native_bridge.dart';
 
 class MedsStorage extends ChangeNotifier {
   static const String _keyReminders = 'medstime_reminders_v2';
   static const String _keyLibrary = 'medstime_library_v2';
   static const String _keyLogs = 'medstime_logs_v2';
+  static const String _keyProfile = 'medstime_user_profile_v1';
+  static const String _keyRecords = 'medstime_medical_records_v1';
   static const String _keySound = 'medstime_setting_sound';
   static const String _keyVibrate = 'medstime_setting_vibrate';
   static const String _keyRingtone = 'medstime_setting_ringtone';
@@ -16,6 +21,8 @@ class MedsStorage extends ChangeNotifier {
   final List<Reminder> reminders = [];
   final List<MedicineItem> library = [];
   final List<DoseLog> logs = [];
+  final List<MedicalRecord> medicalRecords = [];
+  UserProfile profile = const UserProfile();
 
   bool isSoundEnabled = true;
   bool isVibrationEnabled = true;
@@ -58,12 +65,11 @@ class MedsStorage extends ChangeNotifier {
       }
     }
 
-    // If initial run with no reminders, add 2 helpful default reminders
     if (reminders.isEmpty && rawReminders == null) {
       final now = DateTime.now();
       reminders.add(Reminder(
         id: 'rem-demo-paracetamol',
-        medicine: MedicineItem.defaultLibrary[0], // Paracetamol
+        medicine: MedicineItem.defaultLibrary[0],
         schedule: const ReminderSchedule(
           type: ScheduleType.intervalHours,
           intervalHours: 8,
@@ -74,7 +80,7 @@ class MedsStorage extends ChangeNotifier {
       ));
       reminders.add(Reminder(
         id: 'rem-demo-vitaminc',
-        medicine: MedicineItem.defaultLibrary[6], // Vitamin C
+        medicine: MedicineItem.defaultLibrary[6],
         schedule: const ReminderSchedule(
           type: ScheduleType.dailyTimes,
           intervalHours: 24,
@@ -98,8 +104,47 @@ class MedsStorage extends ChangeNotifier {
       }
     }
 
+    // Load User Profile
+    final rawProfile = prefs.getString(_keyProfile);
+    if (rawProfile != null) {
+      try {
+        profile = UserProfile.fromJson(jsonDecode(rawProfile) as Map<String, dynamic>);
+      } catch (e) {
+        debugPrint('Error loading profile: $e');
+      }
+    }
+
+    // Load Medical Records
+    medicalRecords.clear();
+    final rawRecords = prefs.getString(_keyRecords);
+    if (rawRecords != null) {
+      try {
+        final List<dynamic> list = jsonDecode(rawRecords);
+        medicalRecords.addAll(list.map((x) => MedicalRecord.fromJson(x as Map<String, dynamic>)));
+        medicalRecords.sort((a, b) => b.dateTaken.compareTo(a.dateTaken));
+      } catch (e) {
+        debugPrint('Error loading medical records: $e');
+      }
+    }
+
     isLoaded = true;
+    await syncNativeAlarms();
     notifyListeners();
+  }
+
+  Future<void> syncNativeAlarms() async {
+    final activeAlarms = reminders.where((r) => r.isActive).map((r) {
+      return <String, dynamic>{
+        'id': r.id,
+        'medicineName': r.medicine.name,
+        'dosage': r.medicine.dosage,
+        'note': r.note,
+        'triggerEpochMs': r.nextAlarmTime.millisecondsSinceEpoch,
+        'soundEnabled': isSoundEnabled,
+        'vibrateEnabled': isVibrationEnabled,
+      };
+    }).toList();
+    await NativeBridge.syncAllAlarms(activeAlarms);
   }
 
   Future<void> _saveReminders() async {
@@ -120,6 +165,41 @@ class MedsStorage extends ChangeNotifier {
     await prefs.setString(_keyLogs, str);
   }
 
+  Future<void> _saveProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyProfile, jsonEncode(profile.toJson()));
+  }
+
+  Future<void> _saveMedicalRecords() async {
+    final prefs = await SharedPreferences.getInstance();
+    final str = jsonEncode(medicalRecords.map((r) => r.toJson()).toList());
+    await prefs.setString(_keyRecords, str);
+  }
+
+  Future<void> updateProfile(UserProfile updated) async {
+    profile = updated;
+    await _saveProfile();
+    notifyListeners();
+  }
+
+  Future<void> addOrUpdateMedicalRecord(MedicalRecord record) async {
+    final idx = medicalRecords.indexWhere((r) => r.id == record.id);
+    if (idx >= 0) {
+      medicalRecords[idx] = record;
+    } else {
+      medicalRecords.add(record);
+    }
+    medicalRecords.sort((a, b) => b.dateTaken.compareTo(a.dateTaken));
+    await _saveMedicalRecords();
+    notifyListeners();
+  }
+
+  Future<void> deleteMedicalRecord(String id) async {
+    medicalRecords.removeWhere((r) => r.id == id);
+    await _saveMedicalRecords();
+    notifyListeners();
+  }
+
   Future<void> addOrUpdateReminder(Reminder reminder) async {
     final idx = reminders.indexWhere((r) => r.id == reminder.id);
     if (idx >= 0) {
@@ -128,12 +208,14 @@ class MedsStorage extends ChangeNotifier {
       reminders.add(reminder);
     }
     await _saveReminders();
+    await syncNativeAlarms();
     notifyListeners();
   }
 
   Future<void> deleteReminder(String id) async {
     reminders.removeWhere((r) => r.id == id);
     await _saveReminders();
+    await syncNativeAlarms();
     notifyListeners();
   }
 
@@ -144,6 +226,7 @@ class MedsStorage extends ChangeNotifier {
       r.recalculateNextAlarm();
     }
     await _saveReminders();
+    await syncNativeAlarms();
     notifyListeners();
   }
 
@@ -170,6 +253,7 @@ class MedsStorage extends ChangeNotifier {
       reminder.lastTakenTime = DateTime.now();
       reminder.recalculateNextAlarm();
       await _saveReminders();
+      await syncNativeAlarms();
     }
 
     notifyListeners();
@@ -180,6 +264,7 @@ class MedsStorage extends ChangeNotifier {
     r.nextAlarmTime = DateTime.now().add(Duration(minutes: minutes));
     await logDose(r, DoseAction.snoozed, note: 'Snoozed for $minutes mins');
     await _saveReminders();
+    await syncNativeAlarms();
     notifyListeners();
   }
 
@@ -201,10 +286,10 @@ class MedsStorage extends ChangeNotifier {
       selectedRingtone = ringtone;
       await prefs.setString(_keyRingtone, ringtone);
     }
+    await syncNativeAlarms();
     notifyListeners();
   }
 
-  // Today's Adherence Rate (e.g. 75%)
   double get todayAdherenceRate {
     final now = DateTime.now();
     final todayLogs = logs.where((l) =>

@@ -6,10 +6,12 @@ import 'alarm_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final MedsStorage storage;
+  final VoidCallback? onOpenDrawer;
 
   const SettingsScreen({
     super.key,
     required this.storage,
+    this.onOpenDrawer,
   });
 
   @override
@@ -24,8 +26,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     'Classic Bell',
   ];
 
-  bool _canDrawOverlays = false;
-  bool _isIgnoringBattery = false;
+  MedsPermissionsStatus _perms = const MedsPermissionsStatus();
+  bool get _canDrawOverlays => _perms.overlay;
+  bool get _isIgnoringBattery => _perms.battery;
 
   @override
   void initState() {
@@ -48,13 +51,9 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
   }
 
   Future<void> _checkPermissions() async {
-    final overlays = await NativeBridge.canDrawOverlays();
-    final battery = await NativeBridge.isIgnoringBatteryOptimizations();
+    final status = await NativeBridge.getPermissionsStatus();
     if (mounted) {
-      setState(() {
-        _canDrawOverlays = overlays;
-        _isIgnoringBattery = battery;
-      });
+      setState(() => _perms = status);
     }
   }
 
@@ -65,7 +64,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
     return Scaffold(
       backgroundColor: const Color(0xFF0F151C),
       appBar: AppBar(
-        title: const Text('Settings & About', style: TextStyle(fontWeight: FontWeight.bold)),
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
+        title: const Text('Settings & Permissions', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF141D26),
         elevation: 0,
       ),
@@ -73,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         padding: const EdgeInsets.all(16),
         children: [
           // 1. Reliability & Permissions Section
-          _buildSectionHeader('ALARM CONSISTENCY & SYSTEM PERMISSIONS'),
+          _buildSectionHeader('SYSTEM PERMISSIONS & ALARM RELIABILITY'),
           Container(
             decoration: BoxDecoration(
               color: const Color(0xFF16212D),
@@ -82,6 +87,26 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             ),
             child: Column(
               children: [
+                _buildPermTile(
+                  granted: _perms.notifications,
+                  title: 'Notifications',
+                  subtitleGranted: 'Active • Medicine alerts can notify in the background',
+                  subtitleMissing: 'Tap to enable medicine alarm notifications',
+                  onTap: () async {
+                    await NativeBridge.requestNotificationPermission();
+                    await Future.delayed(const Duration(milliseconds: 500));
+                    _checkPermissions();
+                  },
+                ),
+                const Divider(color: Colors.white12, height: 1),
+                _buildPermTile(
+                  granted: _perms.exactAlarms,
+                  title: 'Exact Alarms',
+                  subtitleGranted: 'Active • Alarms fire on the exact minute even when closed',
+                  subtitleMissing: 'Tap to allow exact alarm scheduling in Android',
+                  onTap: () => NativeBridge.requestExactAlarmPermission(),
+                ),
+                const Divider(color: Colors.white12, height: 1),
                 ListTile(
                   leading: CircleAvatar(
                     backgroundColor: _canDrawOverlays ? const Color(0xFF00382E) : const Color(0xFF381F00),
@@ -303,6 +328,45 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
         title,
         style: const TextStyle(color: Colors.white38, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.2),
       ),
+    );
+  }
+
+  Widget _buildPermTile({
+    required bool granted,
+    required String title,
+    required String subtitleGranted,
+    required String subtitleMissing,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: granted ? const Color(0xFF00382E) : const Color(0xFF381F00),
+        child: Icon(
+          granted ? Icons.check_circle : Icons.warning_amber_rounded,
+          color: granted ? Colors.tealAccent : Colors.amberAccent,
+        ),
+      ),
+      title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      subtitle: Text(
+        granted ? subtitleGranted : subtitleMissing,
+        style: const TextStyle(color: Colors.white54, fontSize: 12),
+      ),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: granted ? Colors.tealAccent.withValues(alpha: 0.15) : Colors.amberAccent.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          granted ? 'ENABLED' : 'FIX NOW',
+          style: TextStyle(
+            color: granted ? Colors.tealAccent : Colors.amberAccent,
+            fontWeight: FontWeight.bold,
+            fontSize: 10,
+          ),
+        ),
+      ),
+      onTap: onTap,
     );
   }
 

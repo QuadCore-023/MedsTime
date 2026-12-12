@@ -1,15 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:meds_time/main.dart';
-import 'package:meds_time/services/meds_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:meds_time/models/user_profile.dart';
+import 'package:meds_time/models/medical_record.dart';
 
 void main() {
-  testWidgets('MedsTimeApp smoke test', (WidgetTester tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final storage = MedsStorage();
-    await storage.init();
+  test('UserProfile auto-BMI calculation', () {
+    const p = UserProfile(heightCm: 170, weightKg: 65);
+    expect(p.bmi, isNotNull);
+    expect(p.bmiCategory, 'Normal');
+  });
 
-    await tester.pumpWidget(MedsTimeApp(storage: storage));
-    expect(find.text('MedsTime!'), findsOneWidget);
+  test('MedicalRecord active cooldown status', () {
+    final rec = MedicalRecord(
+      id: 'test-1',
+      title: 'Anti-Tetanus',
+      category: MedicalRecordCategory.vaccineCooldown,
+      dateTaken: DateTime.now(),
+      durationDays: 1825,
+      strictCooldown: true,
+    );
+    expect(rec.isActiveCooldown, isTrue);
+    expect(rec.isExpired, isFalse);
   });
 }

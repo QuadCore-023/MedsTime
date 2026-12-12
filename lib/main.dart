@@ -4,42 +4,65 @@ import 'services/meds_storage.dart';
 import 'services/alarm_service.dart';
 import 'services/native_bridge.dart';
 import 'screens/home_screen.dart';
+import 'screens/medicine_library_screen.dart';
+import 'screens/history_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/medical_records_screen.dart';
+import 'screens/settings_screen.dart';
 import 'screens/alarm_screen.dart';
+import 'widgets/app_drawer.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Set system UI styling
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF0F151C),
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  // Full screen immersive sticky mode
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
   final storage = MedsStorage();
   await storage.init();
 
-  // Start Background/Active Alarm Service
+  void openAlarmForReminderId(String reminderId) async {
+    final match = storage.reminders.where((r) => r.id == reminderId).toList();
+    if (match.isEmpty) return;
+    await NativeBridge.wakeUpScreen();
+    final navState = navigatorKey.currentState;
+    if (navState != null) {
+      navState.push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => AlarmScreen(
+            reminder: match.first,
+            storage: storage,
+          ),
+        ),
+      );
+    }
+  }
+
+  // Listen for background native alarm launches
+  NativeBridge.setAlarmIntentHandler(openAlarmForReminderId);
+
+  // Foreground active ticker fallback
   late final AlarmService alarmService;
   alarmService = AlarmService(
     storage: storage,
     onAlarmTriggered: (reminder) async {
       await NativeBridge.wakeUpScreen();
-
       final navState = navigatorKey.currentState;
       if (navState != null) {
-        navState.push(
-          MaterialPageRoute(
-            fullscreenDialog: true,
-            builder: (_) => AlarmScreen(
-              reminder: reminder,
-              storage: storage,
-            ),
-          ),
-        ).then((_) {
+        navState
+            .push(
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => AlarmScreen(
+                  reminder: reminder,
+                  storage: storage,
+                ),
+              ),
+            )
+            .then((_) {
           alarmService.dismissOrSnooze(reminder.id);
         });
       }
@@ -47,13 +70,21 @@ void main() async {
   );
   alarmService.start();
 
-  runApp(MedsTimeApp(storage: storage));
+  runApp(MedsTimeApp(
+    storage: storage,
+    onLaunchPendingAlarm: openAlarmForReminderId,
+  ));
 }
 
 class MedsTimeApp extends StatelessWidget {
   final MedsStorage storage;
+  final void Function(String reminderId) onLaunchPendingAlarm;
 
-  const MedsTimeApp({super.key, required this.storage});
+  const MedsTimeApp({
+    super.key,
+    required this.storage,
+    required this.onLaunchPendingAlarm,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +122,10 @@ class MedsTimeApp extends StatelessWidget {
             ),
           ),
           home: storage.isLoaded
-              ? HomeScreen(storage: storage)
+              ? MedsShell(
+                  storage: storage,
+                  onLaunchPendingAlarm: onLaunchPendingAlarm,
+                )
               : const Scaffold(
                   backgroundColor: Color(0xFF0F151C),
                   body: Center(
@@ -100,6 +134,69 @@ class MedsTimeApp extends StatelessWidget {
                 ),
         );
       },
+    );
+  }
+}
+
+class MedsShell extends StatefulWidget {
+  final MedsStorage storage;
+  final void Function(String reminderId) onLaunchPendingAlarm;
+
+  const MedsShell({
+    super.key,
+    required this.storage,
+    required this.onLaunchPendingAlarm,
+  });
+
+  @override
+  State<MedsShell> createState() => _MedsShellState();
+}
+
+class _MedsShellState extends State<MedsShell> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  int _sectionIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final pendingId = await NativeBridge.consumePendingAlarmId();
+      if (pendingId != null && pendingId.isNotEmpty) {
+        widget.onLaunchPendingAlarm(pendingId);
+      }
+    });
+  }
+
+  void _openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final storage = widget.storage;
+
+    final pages = [
+      HomeScreen(storage: storage, onOpenDrawer: _openDrawer),
+      MedicineLibraryScreen(storage: storage, onOpenDrawer: _openDrawer),
+      HistoryScreen(storage: storage, onOpenDrawer: _openDrawer),
+      ProfileScreen(storage: storage, onOpenDrawer: _openDrawer),
+      MedicalRecordsScreen(storage: storage, onOpenDrawer: _openDrawer),
+      SettingsScreen(storage: storage, onOpenDrawer: _openDrawer),
+    ];
+
+    return Scaffold(
+      key: _scaffoldKey,
+      backgroundColor: const Color(0xFF0F151C),
+      drawer: AppDrawer(
+        storage: storage,
+        activeIndex: _sectionIndex,
+        onSelectSection: (i) => setState(() => _sectionIndex = i),
+      ),
+      body: IndexedStack(
+        index: _sectionIndex,
+        children: pages,
+      ),
     );
   }
 }

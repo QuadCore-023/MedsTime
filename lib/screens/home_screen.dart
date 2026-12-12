@@ -11,10 +11,12 @@ import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final MedsStorage storage;
+  final VoidCallback? onOpenDrawer;
 
   const HomeScreen({
     super.key,
     required this.storage,
+    this.onOpenDrawer,
   });
 
   @override
@@ -67,6 +69,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0F151C),
       appBar: AppBar(
+        leading: widget.onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: widget.onOpenDrawer,
+              )
+            : null,
         title: Row(
           children: [
             Container(

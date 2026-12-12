@@ -5,10 +5,12 @@ import '../services/meds_storage.dart';
 
 class HistoryScreen extends StatelessWidget {
   final MedsStorage storage;
+  final VoidCallback? onOpenDrawer;
 
   const HistoryScreen({
     super.key,
     required this.storage,
+    this.onOpenDrawer,
   });
 
   @override
@@ -21,7 +23,13 @@ class HistoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFF0F151C),
       appBar: AppBar(
-        title: const Text('Dose History & Adherence', style: TextStyle(fontWeight: FontWeight.bold)),
+        leading: onOpenDrawer != null
+            ? IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: onOpenDrawer,
+              )
+            : null,
+        title: const Text('Daily Log', style: TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF141D26),
         elevation: 0,
       ),
