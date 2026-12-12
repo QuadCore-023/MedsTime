@@ -237,7 +237,7 @@ class _MedicalRecordsScreenState extends State<MedicalRecordsScreen> {
                   const SizedBox(height: 8),
                   _sheetField(facilityCtrl, 'Hospital / Clinic (Optional)'),
                   const SizedBox(height: 10),
-                  _sheetField(doctorCtrl, 'Doctor / Nurse (Optional)'),
+                  _sheetField(doctorCtrl, 'Doctor in Charge (Optional)'),
                   const SizedBox(height: 10),
                   _sheetField(notesCtrl, 'Notes / Lot # / Follow-up (Optional)', maxLines: 2),
 

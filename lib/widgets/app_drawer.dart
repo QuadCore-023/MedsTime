@@ -36,23 +36,32 @@ class _AppDrawerState extends State<AppDrawer> {
     final storage = widget.storage;
     final p = storage.profile;
 
-    // 1. Profile & Vitals (BMI, blood type, height, weight, allergies, emergency)
+    // 1. Profile & Vitals (index 4)
     if (q.contains('bmi') || q.contains('height') || q.contains('weight')) {
       hits.add(_SearchHit(
         title: 'BMI: ${p.bmiFormatted} (${p.bmiCategory})',
         subtitle: p.heightCm > 0 ? '${p.heightCm.toStringAsFixed(0)} cm • ${p.weightKg.toStringAsFixed(1)} kg' : 'Tap to enter vitals',
         icon: Icons.monitor_weight_outlined,
         color: p.bmiColor,
-        sectionIndex: 3,
+        sectionIndex: 4,
+      ));
+    }
+    if (q.contains('age') || q.contains('birth') || q.contains('dob')) {
+      hits.add(_SearchHit(
+        title: 'Age: ${p.ageFormatted} (DOB: ${p.birthDateFormatted})',
+        subtitle: p.placeOfBirth.isNotEmpty ? 'Born in ${p.placeOfBirth}' : 'Profile',
+        icon: Icons.cake_outlined,
+        color: Colors.tealAccent,
+        sectionIndex: 4,
       ));
     }
     if (q.contains('blood') || (p.bloodType.toLowerCase().contains(q) && p.bloodType != 'Unknown')) {
       hits.add(_SearchHit(
         title: 'Blood Type: ${p.bloodType}',
-        subtitle: 'Personal Medical Profile',
+        subtitle: 'Profile',
         icon: Icons.bloodtype_outlined,
         color: const Color(0xFFFF6B6B),
-        sectionIndex: 3,
+        sectionIndex: 4,
       ));
     }
     if (q.contains('allerg') || (p.allergies.isNotEmpty && p.allergies.toLowerCase().contains(q))) {
@@ -61,20 +70,47 @@ class _AppDrawerState extends State<AppDrawer> {
         subtitle: p.allergies.isEmpty ? 'None recorded' : p.allergies,
         icon: Icons.warning_amber_rounded,
         color: const Color(0xFFF59E0B),
-        sectionIndex: 3,
+        sectionIndex: 4,
       ));
     }
-    if (q.contains('emerg') || q.contains('ice') || q.contains('contact') || q.contains('doctor')) {
+    if (q.contains('mother') || q.contains('father') || q.contains('parent') || q.contains('guard') || q.contains('emerg') || q.contains('ice')) {
       hits.add(_SearchHit(
-        title: 'Emergency Contact & Doctor',
-        subtitle: p.emergencyContactName.isEmpty ? 'Tap to set ICE contact' : '${p.emergencyContactName} (${p.emergencyContactPhone})',
+        title: 'Parents / Guardian & ICE Contact',
+        subtitle: p.emergencyContactName.isEmpty ? 'Tap to set contacts' : '${p.emergencyContactName} (${p.emergencyContactPhone})',
         icon: Icons.contact_emergency_outlined,
         color: Colors.tealAccent,
-        sectionIndex: 3,
+        sectionIndex: 4,
+      ));
+    }
+    if (q.contains('philhealth') || q.contains('hmo') || q.contains('insur') || q.contains('address') || q.contains('family')) {
+      hits.add(_SearchHit(
+        title: 'Profile Details (Insurance / Address / Family)',
+        subtitle: p.insuranceId.isNotEmpty ? 'ID: ${p.insuranceId}' : 'Tap to view Profile',
+        icon: Icons.badge_outlined,
+        color: const Color(0xFFF59E0B),
+        sectionIndex: 4,
       ));
     }
 
-    // 2. Active Reminders
+    // 2. Hospital / Clinic Visits (index 1)
+    for (final v in storage.visitReminders) {
+      if (v.title.toLowerCase().contains(q) ||
+          v.facility.toLowerCase().contains(q) ||
+          v.doctor.toLowerCase().contains(q) ||
+          q.contains('visit') ||
+          q.contains('hosp') ||
+          q.contains('appoint')) {
+        hits.add(_SearchHit(
+          title: 'Visit: ${v.title}',
+          subtitle: '${v.formattedDateTime}${v.doctor.isNotEmpty ? ' • Dr. ${v.doctor}' : ''}',
+          icon: Icons.local_hospital_rounded,
+          color: const Color(0xFF38BDF8),
+          sectionIndex: 1,
+        ));
+      }
+    }
+
+    // 3. Medicine Reminders (index 1)
     for (final r in storage.reminders) {
       if (r.medicine.name.toLowerCase().contains(q) || r.note.toLowerCase().contains(q)) {
         hits.add(_SearchHit(
@@ -82,28 +118,29 @@ class _AppDrawerState extends State<AppDrawer> {
           subtitle: 'Reminder • ${r.isActive ? 'Next: ${DateFormat('hh:mm a').format(r.nextAlarmTime)}' : 'Paused'}',
           icon: Icons.alarm,
           color: Colors.tealAccent,
-          sectionIndex: 0,
+          sectionIndex: 1,
         ));
       }
     }
 
-    // 3. Medical Records (Vaccines, Cooldowns, Surgeries)
+    // 4. Medical Records (index 5)
     for (final rec in storage.medicalRecords) {
       if (rec.title.toLowerCase().contains(q) ||
           rec.categoryLabel.toLowerCase().contains(q) ||
           rec.facility.toLowerCase().contains(q) ||
+          rec.doctor.toLowerCase().contains(q) ||
           rec.notes.toLowerCase().contains(q)) {
         hits.add(_SearchHit(
           title: rec.title,
           subtitle: 'Medical Record • ${rec.statusLabel}',
           icon: Icons.medical_services_outlined,
           color: rec.statusColor,
-          sectionIndex: 4,
+          sectionIndex: 5,
         ));
       }
     }
 
-    // 4. Daily Dose Log
+    // 5. Daily Log (index 3)
     for (final log in storage.logs.take(30)) {
       if (log.medicineName.toLowerCase().contains(q) || log.note.toLowerCase().contains(q)) {
         hits.add(_SearchHit(
@@ -111,12 +148,12 @@ class _AppDrawerState extends State<AppDrawer> {
           subtitle: 'Daily Log • ${DateFormat('MMM dd, hh:mm a').format(log.timestamp)}',
           icon: Icons.check_circle_outline,
           color: const Color(0xFF34C759),
-          sectionIndex: 2,
+          sectionIndex: 3,
         ));
       }
     }
 
-    // 5. Medicine Library
+    // 6. Medicines Library (index 2)
     for (final m in storage.library) {
       if (m.name.toLowerCase().contains(q) || m.category.toLowerCase().contains(q)) {
         hits.add(_SearchHit(
@@ -124,12 +161,12 @@ class _AppDrawerState extends State<AppDrawer> {
           subtitle: 'Medicines • ${m.dosage} • ${m.category}',
           icon: Icons.medication_outlined,
           color: m.color,
-          sectionIndex: 1,
+          sectionIndex: 2,
         ));
       }
     }
 
-    return hits.take(12).toList();
+    return hits.take(14).toList();
   }
 
   @override
@@ -146,7 +183,7 @@ class _AppDrawerState extends State<AppDrawer> {
             InkWell(
               onTap: () {
                 Navigator.pop(context);
-                widget.onSelectSection(3);
+                widget.onSelectSection(4);
               },
               child: Container(
                 width: double.infinity,
@@ -171,7 +208,7 @@ class _AppDrawerState extends State<AppDrawer> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Blood: ${p.bloodType}  •  BMI: ${p.bmiFormatted}',
+                            'Age: ${p.ageFormatted} • ${p.bloodType} • BMI: ${p.bmiFormatted}',
                             style: const TextStyle(color: Colors.tealAccent, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -190,7 +227,7 @@ class _AppDrawerState extends State<AppDrawer> {
                 controller: _searchCtrl,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
                 decoration: InputDecoration(
-                  hintText: 'Search meds, BMI, tetanus, logs...',
+                  hintText: 'Search meds, BMI, visits, tetanus...',
                   hintStyle: const TextStyle(color: Colors.white38, fontSize: 12),
                   prefixIcon: const Icon(Icons.search, color: Colors.tealAccent, size: 19),
                   suffixIcon: _query.isNotEmpty
@@ -211,7 +248,6 @@ class _AppDrawerState extends State<AppDrawer> {
               ),
             ),
 
-            // Either Global Search Results OR Clean Navigation List
             Expanded(
               child: _query.trim().isNotEmpty
                   ? hits.isEmpty
@@ -245,26 +281,30 @@ class _AppDrawerState extends State<AppDrawer> {
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       children: [
+                        _groupLabel('OVERVIEW'),
+                        _navTile(0, 'Home', 'Urgent items & health dashboard', Icons.home_rounded, Colors.tealAccent),
+
+                        const SizedBox(height: 10),
                         _groupLabel('DAILY CARE'),
-                        _navTile(0, 'Home', 'Alarms & today\'s schedule', Icons.alarm_rounded, Colors.tealAccent),
-                        _navTile(1, 'Medicines', 'Medicine library & dosages', Icons.medication_rounded, Colors.lightBlueAccent),
-                        _navTile(2, 'Daily Log', 'Taken & missed daily doses', Icons.checklist_rounded, const Color(0xFF34C759)),
+                        _navTile(1, 'Reminders', 'Medicine alarms & hospital visits', Icons.alarm_rounded, const Color(0xFF38BDF8)),
+                        _navTile(2, 'Medicines', 'Medicine library & dosages', Icons.medication_rounded, Colors.lightBlueAccent),
+                        _navTile(3, 'Daily Log', 'Taken & missed daily doses', Icons.checklist_rounded, const Color(0xFF34C759)),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         _groupLabel('HEALTH & RECORDS'),
-                        _navTile(3, 'Profile', 'Vitals, Auto-BMI, blood & ICE', Icons.badge_rounded, const Color(0xFFF59E0B)),
-                        _navTile(4, 'Medical Records', 'Vaccines, cooldowns & surgeries', Icons.medical_services_rounded, const Color(0xFFFF5252)),
+                        _navTile(4, 'Profile', 'Birth/medical info, BMI & ICE', Icons.badge_rounded, const Color(0xFFF59E0B)),
+                        _navTile(5, 'Medical Records', 'Vaccines, cooldowns & surgeries', Icons.medical_services_rounded, const Color(0xFFFF5252)),
 
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
                         _groupLabel('APP'),
-                        _navTile(5, 'Settings', 'Permissions, audio & about', Icons.settings_rounded, Colors.white70),
+                        _navTile(6, 'Settings', 'Permissions, audio & about', Icons.settings_rounded, Colors.white70),
                       ],
                     ),
             ),
 
             const Padding(
               padding: EdgeInsets.all(12),
-              child: Text('MedsTime! v0.1 • QuadCore', style: TextStyle(color: Colors.white30, fontSize: 11)),
+              child: Text('MedsTime! v0.2 • QuadCore', style: TextStyle(color: Colors.white30, fontSize: 11)),
             ),
           ],
         ),

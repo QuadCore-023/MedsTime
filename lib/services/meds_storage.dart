@@ -6,10 +6,12 @@ import '../models/reminder.dart';
 import '../models/dose_log.dart';
 import '../models/user_profile.dart';
 import '../models/medical_record.dart';
+import '../models/visit_reminder.dart';
 import 'native_bridge.dart';
 
 class MedsStorage extends ChangeNotifier {
   static const String _keyReminders = 'medstime_reminders_v2';
+  static const String _keyVisits = 'medstime_visit_reminders_v1';
   static const String _keyLibrary = 'medstime_library_v2';
   static const String _keyLogs = 'medstime_logs_v2';
   static const String _keyProfile = 'medstime_user_profile_v1';
@@ -19,6 +21,7 @@ class MedsStorage extends ChangeNotifier {
   static const String _keyRingtone = 'medstime_setting_ringtone';
 
   final List<Reminder> reminders = [];
+  final List<VisitReminder> visitReminders = [];
   final List<MedicineItem> library = [];
   final List<DoseLog> logs = [];
   final List<MedicalRecord> medicalRecords = [];
@@ -33,12 +36,10 @@ class MedsStorage extends ChangeNotifier {
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Load Settings
     isSoundEnabled = prefs.getBool(_keySound) ?? true;
     isVibrationEnabled = prefs.getBool(_keyVibrate) ?? true;
     selectedRingtone = prefs.getString(_keyRingtone) ?? 'Medical Chime';
 
-    // Load Medicine Library
     library.clear();
     final rawLib = prefs.getString(_keyLibrary);
     if (rawLib != null) {
@@ -53,7 +54,6 @@ class MedsStorage extends ChangeNotifier {
       library.addAll(MedicineItem.defaultLibrary);
     }
 
-    // Load Reminders
     reminders.clear();
     final rawReminders = prefs.getString(_keyReminders);
     if (rawReminders != null) {
@@ -92,7 +92,18 @@ class MedsStorage extends ChangeNotifier {
       await _saveReminders();
     }
 
-    // Load Dose Logs
+    visitReminders.clear();
+    final rawVisits = prefs.getString(_keyVisits);
+    if (rawVisits != null) {
+      try {
+        final List<dynamic> list = jsonDecode(rawVisits);
+        visitReminders.addAll(list.map((x) => VisitReminder.fromJson(x as Map<String, dynamic>)));
+        visitReminders.sort((a, b) => a.visitDateTime.compareTo(b.visitDateTime));
+      } catch (e) {
+        debugPrint('Error loading visits: $e');
+      }
+    }
+
     logs.clear();
     final rawLogs = prefs.getString(_keyLogs);
     if (rawLogs != null) {
@@ -104,7 +115,6 @@ class MedsStorage extends ChangeNotifier {
       }
     }
 
-    // Load User Profile
     final rawProfile = prefs.getString(_keyProfile);
     if (rawProfile != null) {
       try {
@@ -114,7 +124,6 @@ class MedsStorage extends ChangeNotifier {
       }
     }
 
-    // Load Medical Records
     medicalRecords.clear();
     final rawRecords = prefs.getString(_keyRecords);
     if (rawRecords != null) {
@@ -133,8 +142,11 @@ class MedsStorage extends ChangeNotifier {
   }
 
   Future<void> syncNativeAlarms() async {
-    final activeAlarms = reminders.where((r) => r.isActive).map((r) {
-      return <String, dynamic>{
+    final activeAlarms = <Map<String, dynamic>>[];
+
+    // 1. Medicine Reminders
+    for (final r in reminders.where((x) => x.isActive)) {
+      activeAlarms.add({
         'id': r.id,
         'medicineName': r.medicine.name,
         'dosage': r.medicine.dosage,
@@ -142,27 +154,47 @@ class MedsStorage extends ChangeNotifier {
         'triggerEpochMs': r.nextAlarmTime.millisecondsSinceEpoch,
         'soundEnabled': isSoundEnabled,
         'vibrateEnabled': isVibrationEnabled,
-      };
-    }).toList();
+      });
+    }
+
+    // 2. Hospital / Clinic Visit Reminders
+    for (final v in visitReminders.where((x) => x.isActive && !x.isCompleted)) {
+      final placeInfo = [
+        if (v.facility.isNotEmpty) v.facility,
+        if (v.doctor.isNotEmpty) 'Dr. ${v.doctor}',
+      ].join(' • ');
+      activeAlarms.add({
+        'id': v.id,
+        'medicineName': 'Visit: ${v.title}',
+        'dosage': placeInfo.isNotEmpty ? placeInfo : 'Hospital / Clinic Appointment',
+        'note': v.notes,
+        'triggerEpochMs': v.visitDateTime.millisecondsSinceEpoch,
+        'soundEnabled': isSoundEnabled,
+        'vibrateEnabled': isVibrationEnabled,
+      });
+    }
+
     await NativeBridge.syncAllAlarms(activeAlarms);
   }
 
   Future<void> _saveReminders() async {
     final prefs = await SharedPreferences.getInstance();
-    final str = jsonEncode(reminders.map((r) => r.toJson()).toList());
-    await prefs.setString(_keyReminders, str);
+    await prefs.setString(_keyReminders, jsonEncode(reminders.map((r) => r.toJson()).toList()));
+  }
+
+  Future<void> _saveVisits() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyVisits, jsonEncode(visitReminders.map((v) => v.toJson()).toList()));
   }
 
   Future<void> _saveLibrary() async {
     final prefs = await SharedPreferences.getInstance();
-    final str = jsonEncode(library.map((m) => m.toJson()).toList());
-    await prefs.setString(_keyLibrary, str);
+    await prefs.setString(_keyLibrary, jsonEncode(library.map((m) => m.toJson()).toList()));
   }
 
   Future<void> _saveLogs() async {
     final prefs = await SharedPreferences.getInstance();
-    final str = jsonEncode(logs.map((l) => l.toJson()).toList());
-    await prefs.setString(_keyLogs, str);
+    await prefs.setString(_keyLogs, jsonEncode(logs.map((l) => l.toJson()).toList()));
   }
 
   Future<void> _saveProfile() async {
@@ -172,8 +204,7 @@ class MedsStorage extends ChangeNotifier {
 
   Future<void> _saveMedicalRecords() async {
     final prefs = await SharedPreferences.getInstance();
-    final str = jsonEncode(medicalRecords.map((r) => r.toJson()).toList());
-    await prefs.setString(_keyRecords, str);
+    await prefs.setString(_keyRecords, jsonEncode(medicalRecords.map((r) => r.toJson()).toList()));
   }
 
   Future<void> updateProfile(UserProfile updated) async {
@@ -197,6 +228,44 @@ class MedsStorage extends ChangeNotifier {
   Future<void> deleteMedicalRecord(String id) async {
     medicalRecords.removeWhere((r) => r.id == id);
     await _saveMedicalRecords();
+    notifyListeners();
+  }
+
+  Future<void> addOrUpdateVisit(VisitReminder visit) async {
+    final idx = visitReminders.indexWhere((v) => v.id == visit.id);
+    if (idx >= 0) {
+      visitReminders[idx] = visit;
+    } else {
+      visitReminders.add(visit);
+    }
+    visitReminders.sort((a, b) => a.visitDateTime.compareTo(b.visitDateTime));
+    await _saveVisits();
+    await syncNativeAlarms();
+    notifyListeners();
+  }
+
+  Future<void> completeVisit(VisitReminder visit, {bool logToMedicalRecords = true}) async {
+    final updated = visit.copyWith(isCompleted: true, isActive: false);
+    await addOrUpdateVisit(updated);
+    if (logToMedicalRecords) {
+      await addOrUpdateMedicalRecord(
+        MedicalRecord(
+          id: 'rec-visit-${DateTime.now().millisecondsSinceEpoch}',
+          title: visit.title,
+          category: MedicalRecordCategory.surgeryVisit,
+          dateTaken: visit.visitDateTime,
+          facility: visit.facility,
+          doctor: visit.doctor,
+          notes: visit.notes,
+        ),
+      );
+    }
+  }
+
+  Future<void> deleteVisit(String id) async {
+    visitReminders.removeWhere((v) => v.id == id);
+    await _saveVisits();
+    await syncNativeAlarms();
     notifyListeners();
   }
 

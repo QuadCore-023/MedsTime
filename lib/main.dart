@@ -4,6 +4,7 @@ import 'services/meds_storage.dart';
 import 'services/alarm_service.dart';
 import 'services/native_bridge.dart';
 import 'screens/home_screen.dart';
+import 'screens/reminders_screen.dart';
 import 'screens/medicine_library_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/profile_screen.dart';
@@ -41,10 +42,8 @@ void main() async {
     }
   }
 
-  // Listen for background native alarm launches
   NativeBridge.setAlarmIntentHandler(openAlarmForReminderId);
 
-  // Foreground active ticker fallback
   late final AlarmService alarmService;
   alarmService = AlarmService(
     storage: storage,
@@ -172,12 +171,17 @@ class _MedsShellState extends State<MedsShell> {
     _scaffoldKey.currentState?.openDrawer();
   }
 
+  void _navigateTo(int index) {
+    setState(() => _sectionIndex = index);
+  }
+
   @override
   Widget build(BuildContext context) {
     final storage = widget.storage;
 
     final pages = [
-      HomeScreen(storage: storage, onOpenDrawer: _openDrawer),
+      HomeScreen(storage: storage, onOpenDrawer: _openDrawer, onNavigateSection: _navigateTo),
+      RemindersScreen(storage: storage, onOpenDrawer: _openDrawer),
       MedicineLibraryScreen(storage: storage, onOpenDrawer: _openDrawer),
       HistoryScreen(storage: storage, onOpenDrawer: _openDrawer),
       ProfileScreen(storage: storage, onOpenDrawer: _openDrawer),
@@ -191,7 +195,7 @@ class _MedsShellState extends State<MedsShell> {
       drawer: AppDrawer(
         storage: storage,
         activeIndex: _sectionIndex,
-        onSelectSection: (i) => setState(() => _sectionIndex = i),
+        onSelectSection: _navigateTo,
       ),
       body: IndexedStack(
         index: _sectionIndex,
